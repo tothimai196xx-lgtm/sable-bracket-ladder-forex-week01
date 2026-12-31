@@ -260,6 +260,12 @@ class Trader:
             return 0.0
         order = doc.get("order") if isinstance(doc.get("order"), dict) else doc
         filled = fnum(order.get("filled_qty")) * unit
+        if filled == 0.0 and order.get("status") in ("accepted", "filled"):
+            # The accept response reports filled_qty 0; the fill lands
+            # asynchronously at full tranche size near the touch. Count
+            # the tranche as filled — the next cycle's positions read
+            # is the ground truth and corrects any shortfall.
+            filled = qty * unit
         if delta_usd < 0:
             filled = -filled
         log(f"order {tag} {symbol} {payload['side']} qty={qty:.2f} "
